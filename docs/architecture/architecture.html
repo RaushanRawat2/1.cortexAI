@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CortexAI — System Architecture</title>
+<style>
+  @page { size: A3 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #0f172a;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { break-after: page; page-break-after: always; padding: 2mm 4mm; }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+  header.ph { display: flex; justify-content: space-between; align-items: flex-end;
+              border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px; }
+  header.ph h1 { font-size: 24px; margin: 0; letter-spacing: -0.3px; }
+  header.ph h2 { font-size: 20px; margin: 0; }
+  header.ph .meta { font-size: 11px; color: #475569; text-align: right; line-height: 1.4; }
+  h3 { font-size: 15px; margin: 12px 0 6px; }
+  p.lead { font-size: 12px; color: #334155; margin: 0 0 8px; }
+  .diagram svg { display: block; width: 100%; height: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 11px; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #0f172a; color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 10.5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-7-3 { display: grid; grid-template-columns: 7fr 3fr; gap: 14px; }
+  .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; font-size: 11.5px; line-height: 1.45; }
+  .card h4 { margin: 0 0 4px; font-size: 13px; }
+  .warn { border-color: #f59e0b; background: #fffbeb; }
+  ol, ul { margin: 4px 0; padding-left: 18px; }
+  li { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<section class="page">
+  <header class="ph">
+    <div>
+      <h1>CortexAI — System Architecture Overview</h1>
+      <p class="lead" style="margin:4px 0 0">Microservice AI assistant: React SPA → API Gateway → Auth / Chat / Agent / Billing services, backed by MongoDB, Redis, Qdrant, S3 and third-party AI providers.</p>
+    </div>
+    <div class="meta">Page 1 / 6 · Container view<br>Generated 2026-10-24</div>
+  </header>
+  <div class="diagram" id="d-overview"></div>
+</section>
+
+<!-- ============================ PAGE 2 ============================ -->
+<section class="page">
+  <header class="ph">
+    <div>
+      <h2>Agent Service — LangGraph Multi-Agent Workflow</h2>
+      <p class="lead" style="margin:4px 0 0"><code>backend/services/agent/graph/graph.js</code> · a <code>StateGraph</code> with a router node that dispatches each request to one of eight specialised agents.</p>
+    </div>
+    <div class="meta">Page 2 / 6 · Component view</div>
+  </header>
+  <div class="diagram" id="d-agent"></div>
+</section>
+
+<!-- ============================ PAGE 3 ============================ -->
+<section class="page">
+  <header class="ph">
+    <div>
+      <h2>Runtime Flow — Sending a Message to the AI</h2>
+      <p class="lead" style="margin:4px 0 0">End-to-end sequence for <code>POST /api/agent/chat</code>, including session validation, rate limiting, memory, credit deduction and persistence.</p>
+    </div>
+    <div class="meta">Page 3 / 6 · Sequence view</div>
+  </header>
+  <div class="diagram" id="d-seq-chat"></div>
+  <h3>Agent limits, credit costs &amp; capabilities</h3>
+  <table>
+    <tr><th>Agent node</th><th>Rate-limit key</th><th>Limit / min</th><th>Credits</th><th>Models &amp; tools</th><th>Output</th></tr>
+    <tr><td>chat</td><td><code>rate:{uid}:chat</code></td><td>20</td><td>1</td><td>Groq gpt-oss-120b + Redis conversation memory (last 20)</td><td>Markdown answer</td></tr>
+    <tr><td>search → chat</td><td><code>search</code> (+ chat)</td><td>5</td><td>5 (+1 chat)</td><td>Tavily (5 results + images) → chat node answers from results</td><td>Markdown + images</td></tr>
+    <tr><td>coding</td><td><code>coding</code></td><td>5</td><td>10</td><td>Groq intent classifier → OpenRouter deepseek-chat</td><td>Project artifact (files[]) or Markdown review</td></tr>
+    <tr><td>pdf</td><td><code>pdf</code></td><td>5</td><td>10</td><td>Groq JSON outline → pdfkit → S3</td><td>Presigned download link</td></tr>
+    <tr><td>ppt</td><td><code>ppt</code></td><td>5</td><td>10</td><td>Groq JSON slides → pptxgenjs → S3</td><td>Presigned download link</td></tr>
+    <tr><td>vision</td><td><code>image</code></td><td>5</td><td>10</td><td>Groq prompt engineering → Pollinations.ai → S3</td><td>Inline image + link</td></tr>
+    <tr><td>pdfRag</td><td><code>pdf</code></td><td>5</td><td>10</td><td>pdf-parse → text splitter → Gemini embeddings → Qdrant → Groq</td><td>Answer grounded in the uploaded PDF</td></tr>
+    <tr><td>imageAnalyzer</td><td><code>image</code></td><td>5</td><td>10</td><td>Gemini 2.5 Flash (multimodal, base64 image)</td><td>Markdown analysis / OCR</td></tr>
+  </table>
+</section>
+
+<!-- ============================ PAGE 4 ============================ -->
+<section class="page">
+  <header class="ph">
+    <div><h2>Runtime Flows — Authentication &amp; Plan Purchase</h2></div>
+    <div class="meta">Page 4 / 6 · Sequence view</div>
+  </header>
+  <h3 style="margin-top:4px">A. Google sign-in &amp; session creation</h3>
+  <div class="diagram" id="d-seq-login"></div>
+  <h3>B. Plan upgrade with Razorpay</h3>
+  <div class="diagram" id="d-seq-billing"></div>
+</section>
+
+<!-- ============================ PAGE 5 ============================ -->
+<section class="page">
+  <header class="ph">
+    <div>
+      <h2>Data Architecture — MongoDB Models &amp; Redis Keyspace</h2>
+      <p class="lead" style="margin:4px 0 0">Each service owns its collections (database-per-service via its own <code>MONGODB_URI</code>); cross-service links are logical IDs only.</p>
+    </div>
+    <div class="meta">Page 5 / 6 · Data view</div>
+  </header>
+  <div class="diagram" id="d-er"></div>
+  <div class="grid-7-3">
+    <div>
+      <h3>Redis keyspace (shared instance, <code>backend/shared/redis/redis.js</code>)</h3>
+      <table>
+        <tr><th>Key</th><th>Written by</th><th>Read by</th><th>TTL</th><th>Contents</th></tr>
+        <tr><td><code>session-{sessionId}</code></td><td>Auth: login, update-plan, deduct-credits</td><td>Gateway <code>protect()</code>, <code>/api/me</code></td><td>7 days</td><td>Session profile JSON (userId, name, email, avatar, plan, credits, totalCredits, planExpiresAt)</td></tr>
+        <tr><td><code>user-session-{userId}</code></td><td>Auth: login</td><td>Auth (to refresh session after credit / plan change)</td><td>7 days</td><td>userId → current sessionId</td></tr>
+        <tr><td><code>messages-{conversationId}</code></td><td>Agent memory (<code>getMemory</code>, <code>addMessage</code>)</td><td>Agent chat node</td><td>24 h on cache fill; none on append</td><td>Last 20 messages used as LLM context</td></tr>
+        <tr><td><code>rate:{userId}:{agent}</code></td><td>Agent <code>checkAgentLimit</code></td><td>Agent</td><td>60 s</td><td>Per-minute request counter (INCR)</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Deployment</h3>
+      <div class="card">
+        <ul>
+          <li>Each backend service has its own <code>package.json</code> and <code>Dockerfile</code> (Node base image; <code>/shared</code> copied in for the Redis client). Gateway exposes port 8000.</li>
+          <li><code>docker-compose.yml</code> currently runs only <b>Redis</b> (6379).</li>
+          <li>Services find each other through env URLs: <code>AUTH_SERVICE</code>, <code>CHAT_SERVICE</code>, <code>AGENT_SERVICE</code>, <code>BILLING_SERVICE</code>.</li>
+          <li>Frontend is a static Vite build; <code>VITE_SERVER_URL</code> points at the gateway.</li>
+          <li>Uploads are written to <code>./temp</code> by multer and deleted after processing.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ PAGE 6 ============================ -->
+<section class="page">
+  <header class="ph">
+    <div><h2>API Surface, Configuration &amp; Architecture Notes</h2></div>
+    <div class="meta">Page 6 / 6 · Reference</div>
+  </header>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Public API (via gateway)</h3>
+      <table>
+        <tr><th>Method</th><th>Gateway path</th><th>Service</th><th>Auth</th><th>Purpose</th></tr>
+        <tr><td>POST</td><td><code>/api/auth/login</code></td><td>Auth</td><td>public</td><td>Exchange Firebase ID token for a session cookie</td></tr>
+        <tr><td>GET</td><td><code>/api/auth/logout</code></td><td>Auth</td><td>cookie</td><td>Delete Redis session, clear cookie</td></tr>
+        <tr><td>POST</td><td><code>/api/auth/update-plan</code></td><td>Auth</td><td>internal*</td><td>Apply purchased plan &amp; credits (called by Billing)</td></tr>
+        <tr><td>POST</td><td><code>/api/auth/deduct-credits</code></td><td>Auth</td><td>internal*</td><td>Deduct per-agent credits (called by Agent)</td></tr>
+        <tr><td>GET</td><td><code>/api/me</code></td><td>Gateway</td><td>session</td><td>Return the cached session profile</td></tr>
+        <tr><td>GET</td><td><code>/api/chat/create-conversation</code></td><td>Chat</td><td>session</td><td>Create a conversation for <code>x-user-id</code></td></tr>
+        <tr><td>GET</td><td><code>/api/chat/get-conversations</code></td><td>Chat</td><td>session</td><td>List the user's conversations (newest first)</td></tr>
+        <tr><td>POST</td><td><code>/api/chat/update-conversation</code></td><td>Chat</td><td>session</td><td>Rename a conversation</td></tr>
+        <tr><td>POST</td><td><code>/api/chat/save-message</code></td><td>Chat</td><td>session / internal</td><td>Persist a message (images, artifacts)</td></tr>
+        <tr><td>GET</td><td><code>/api/chat/get-messages/:id</code></td><td>Chat</td><td>session / internal</td><td>Conversation history</td></tr>
+        <tr><td>POST</td><td><code>/api/agent/chat</code></td><td>Agent</td><td>session</td><td>Multipart: prompt, conversationId, agent, file</td></tr>
+        <tr><td>POST</td><td><code>/api/billing/create</code></td><td>Billing</td><td>session</td><td>Create Razorpay order + Payment record</td></tr>
+        <tr><td>POST</td><td><code>/api/billing/verify</code></td><td>Billing</td><td>session</td><td>Verify signature, mark paid, upgrade plan</td></tr>
+      </table>
+      <p class="lead" style="margin-top:4px">* Intended for service-to-service use only. See note 1.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Configuration (environment)</h3>
+      <table>
+        <tr><th>Component</th><th>Variables</th></tr>
+        <tr><td>Gateway</td><td><code>PORT, FRONTEND_URL, AUTH_SERVICE, CHAT_SERVICE, AGENT_SERVICE, BILLING_SERVICE, REDIS_URL</code></td></tr>
+        <tr><td>Auth</td><td><code>PORT, MONGODB_URI, REDIS_URL</code> + <code>serviceAccountKey.json</code> (Firebase Admin)</td></tr>
+        <tr><td>Chat</td><td><code>PORT, MONGODB_URI</code></td></tr>
+        <tr><td>Agent</td><td><code>PORT, MONGODB_URI, REDIS_URL, CHAT_SERVICE, AUTH_SERVICE, QDRANT_URL, AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_KEY, AWS_BUCKET_NAME</code> + provider keys read by the SDKs (Groq, Google GenAI, OpenRouter, Tavily)</td></tr>
+        <tr><td>Billing</td><td><code>PORT, MONGODB_URI, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, AUTH_SERVICE</code></td></tr>
+        <tr><td>Frontend</td><td><code>VITE_SERVER_URL, VITE_FIREBASE_API_KEY, VITE_RAZORPAY_KEY_ID</code></td></tr>
+      </table>
+      <h3>Technology stack</h3>
+      <table>
+        <tr><th>Layer</th><th>Technologies</th></tr>
+        <tr><td>Frontend</td><td>React 19, Vite 8, Tailwind CSS 4, Redux Toolkit, axios, Firebase JS SDK, Monaco Editor, react-markdown, motion</td></tr>
+        <tr><td>Backend</td><td>Node.js (ESM), Express, express-http-proxy, Mongoose, ioredis, multer, firebase-admin, razorpay</td></tr>
+        <tr><td>AI</td><td>LangGraph, LangChain (Groq, Google GenAI, OpenRouter, Tavily, Qdrant), pdf-parse, pdfkit, pptxgenjs</td></tr>
+        <tr><td>Infra</td><td>MongoDB, Redis, Qdrant, AWS S3, Docker</td></tr>
+      </table>
+    </div>
+  </div>
+  <h3>Architecture notes &amp; risks found while mapping the code</h3>
+  <div class="card warn">
+    <ol>
+      <li><b>Internal endpoints are publicly reachable.</b> The gateway proxies all of <code>/api/auth/*</code> without <code>protect()</code>, so any client can call <code>/update-plan</code> or <code>/deduct-credits</code> directly and grant itself credits. Keep these on an internal network or require a service-to-service secret.</li>
+      <li><b>Credits are not enforced.</b> Agents call <code>deductCredits</code> <i>after</i> the LLM call and ignore a "Not enough credits" result, so users with no credits still get responses.</li>
+      <li><b>Secrets in the repository.</b> <code>backend/services/auth/serviceAccountKey.json</code> is committed. Load it from a secret manager or environment variable instead.</li>
+      <li><b>Agent error handler bug.</b> <code>services/agent/index.js</code> uses the undefined variable <code>error</code> in its fallback 500 response, which throws for any error that has no status.</li>
+      <li><b>Link-expiry mismatch.</b> Responses say links expire in 10 minutes, but the presigned URLs last 24 minutes (PDF, image) or 24 hours (PPT).</li>
+    </ol>
+  </div>
+</section>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const C = {
+  client:  { f: '#eff6ff', s: '#2563eb', t: '#1e3a8a' },
+  gateway: { f: '#f5f3ff', s: '#7c3aed', t: '#4c1d95' },
+  service: { f: '#ecfdf5', s: '#059669', t: '#064e3b' },
+  data:    { f: '#fffbeb', s: '#d97706', t: '#78350f' },
+  ext:     { f: '#f1f5f9', s: '#64748b', t: '#0f172a' },
+  actor:   { f: '#ffffff', s: '#334155', t: '#0f172a' },
+  note:    { f: '#fefce8', s: '#ca8a04', t: '#713f12' }
+};
+const ARW = { gw: '#7c3aed', svc: '#047857', data: '#b45309', ext: '#475569', client: '#2563eb', ret: '#64748b', req: '#1e293b' };
+
+function el(p, tag, attrs, txt) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (txt != null) e.textContent = txt;
+  p.appendChild(e);
+  return e;
+}
+
+// shared arrowhead markers
+(function () {
+  const s = el(document.body, 'svg', { width: 0, height: 0, style: 'position:absolute;width:0;height:0' });
+  const d = el(s, 'defs', {});
+  for (const k in ARW) {
+    const m = el(d, 'marker', { id: 'ah-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    el(m, 'path', { d: 'M0,0 L10,5 L0,10 z', fill: ARW[k] });
+  }
+})();
+
+function svg(id, w, h) {
+  return el(document.getElementById(id), 'svg', { viewBox: `0 0 ${w} ${h}`, width: '100%' });
+}
+
+function text(s, x, y, str, o = {}) {
+  return el(s, 'text', {
+    x, y,
+    'font-size': o.fs || 12,
+    'font-weight': o.w || 400,
+    'font-style': o.it ? 'italic' : 'normal',
+    'font-family': o.mono ? 'Menlo, Consolas, monospace' : '-apple-system, Helvetica Neue, Arial, sans-serif',
+    'text-anchor': o.a || 'start',
+    fill: o.fill || '#0f172a',
+    stroke: o.halo ? '#ffffff' : undefined,
+    'stroke-width': o.halo ? 4 : undefined,
+    'stroke-linejoin': o.halo ? 'round' : undefined,
+    'paint-order': o.halo ? 'stroke' : undefined
+  }, str);
+}
+
+function arrow(s, pts, o = {}) {
+  const c = o.c || 'req';
+  el(s, 'polyline', {
+    points: pts.map(p => p.join(',')).join(' '),
+    fill: 'none', stroke: ARW[c], 'stroke-width': o.sw || 2,
+    'stroke-dasharray': o.dash ? '7 5' : undefined,
+    'stroke-linejoin': 'round',
+    'marker-end': o.noHead ? undefined : `url(#ah-${c})`
+  });
+}
+
+function line(s, pts, c, dash) {
+  el(s, 'polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: ARW[c], 'stroke-width': 2, 'stroke-dasharray': dash ? '7 5' : undefined });
+}
+
+function box(s, o) {
+  const c = C[o.k];
+  el(s, 'rect', { x: o.x, y: o.y, width: o.w, height: o.h, rx: o.rx ?? 10, fill: c.f, stroke: c.s, 'stroke-width': o.sw || 2 });
+  const ax = o.center ? o.x + o.w / 2 : o.x + 14;
+  const an = o.center ? 'middle' : 'start';
+  if (o.title) text(s, ax, o.y + 24, o.title, { fs: o.tfs || 15, w: 700, fill: c.t, a: an });
+  if (o.sub) text(s, ax, o.y + 42, o.sub, { fs: 11, fill: c.s, a: an, it: 1 });
+  let y = o.y + (o.l0 || (o.sub ? 62 : 46));
+  (o.lines || []).forEach(l => {
+    const bold = l.startsWith('!');
+    text(s, ax, y, bold ? l.slice(1) : l, { fs: o.fs || 12, w: bold ? 700 : 400, fill: bold ? c.t : '#1e293b', a: an, mono: o.mono && !bold, it: o.it });
+    y += o.lh || 17;
+  });
+}
+
+function chip(s, x, y, w, h, label, k, fs) {
+  const c = C[k];
+  el(s, 'rect', { x, y, width: w, height: h, rx: 6, fill: '#ffffff', stroke: c.s, 'stroke-width': 1.2 });
+  text(s, x + w / 2, y + h / 2 + 4, label, { fs: fs || 11.5, fill: c.t, a: 'middle' });
+}
+
+function chipRow(s, x, y, h, totalW, labels, k, fs, gap = 12) {
+  const w = (totalW - gap * (labels.length - 1)) / labels.length;
+  labels.forEach((l, i) => chip(s, x + i * (w + gap), y, w, h, l, k, fs));
+}
+
+function cyl(s, o) {
+  const c = C[o.k], ry = 10, { x, y, w, h } = o;
+  el(s, 'path', { d: `M${x},${y + ry} L${x},${y + h - ry} A${w / 2},${ry} 0 0 0 ${x + w},${y + h - ry} L${x + w},${y + ry}`, fill: c.f, stroke: c.s, 'stroke-width': 2 });
+  el(s, 'ellipse', { cx: x + w / 2, cy: y + ry, rx: w / 2, ry, fill: c.f, stroke: c.s, 'stroke-width': 2 });
+  text(s, x + w / 2, y + ry + 26, o.title, { fs: o.tfs || 13, w: 700, fill: c.t, a: 'middle' });
+  (o.lines || []).forEach((l, i) => text(s, x + w / 2, y + ry + 44 + i * (o.lh || 15), l, { fs: o.fs || 10.5, fill: '#1e293b', a: 'middle', mono: o.mono }));
+}
+
+function circle(s, cx, cy, r, label) {
+  el(s, 'circle', { cx, cy, r, fill: '#0f172a' });
+  text(s, cx, cy + 4, label, { fs: 11, w: 700, fill: '#ffffff', a: 'middle' });
+}
+
+/* ---------------- Page 1: system overview ---------------- */
+(function () {
+  const s = svg('d-overview', 1870, 1050);
+
+  // client tier
+  box(s, { x: 40, y: 60, w: 200, h: 90, k: 'actor', title: 'End User', lines: ['Web browser'], center: 1 });
+  arrow(s, [[240, 105], [298, 105]], { c: 'client' });
+  box(s, { x: 300, y: 20, w: 1200, h: 170, k: 'client', title: 'Frontend — React 19 SPA (Vite · Tailwind CSS · Redux Toolkit)' });
+  chipRow(s, 320, 56, 40, 1160, ['pages/Home · login modal', 'SideBar · conversations', 'ChatArea · ChatInput · MessageList', 'Artifact · Monaco code viewer', 'BillingDrawer · plans & credits'], 'client');
+  chipRow(s, 320, 108, 40, 1160, ['Redux store: user · conversation · message', 'features/* · API call helpers', 'utils/axios · VITE_SERVER_URL · withCredentials', 'utils/firebase · GoogleAuthProvider'], 'client');
+  text(s, 900, 174, 'react-markdown · remark-gfm · react-syntax-highlighter · motion · lucide-react', { fs: 11, fill: '#1e3a8a', a: 'middle', it: 1 });
+  box(s, { x: 1580, y: 20, w: 250, h: 75, k: 'ext', title: 'Firebase Auth (client SDK)', tfs: 13, lines: ['Google sign-in popup → ID token'], center: 1 });
+  box(s, { x: 1580, y: 115, w: 250, h: 75, k: 'ext', title: 'Razorpay Checkout.js', tfs: 13, lines: ['payment modal → signed response'], center: 1 });
+  arrow(s, [[1500, 57], [1578, 57]], { c: 'ext' });
+  arrow(s, [[1500, 152], [1578, 152]], { c: 'ext' });
+
+  // client -> gateway
+  arrow(s, [[900, 190], [900, 248]], { c: 'client' });
+  text(s, 912, 224, 'HTTPS REST (JSON / multipart) · httpOnly cookie "session"', { fs: 11, fill: '#1e3a8a' });
+
+  // gateway
+  box(s, { x: 40, y: 250, w: 1790, h: 120, k: 'gateway', title: 'API Gateway — Express + express-http-proxy (single public entry point)' });
+  chipRow(s, 60, 284, 36, 1750, ['cors(FRONTEND_URL, credentials)', 'morgan request logging', 'cookie-parser', 'protect(): session cookie → Redis', 'proxyWithHeader(): adds x-user-id', 'GET /api/me → session profile'], 'gateway');
+  text(s, 935, 352, '/api/auth/* → AUTH_SERVICE (public)  ·  /api/chat/* → CHAT_SERVICE  ·  /api/agent/* → AGENT_SERVICE  ·  /api/billing/* → BILLING_SERVICE   [chat, agent, billing behind protect()]', { fs: 11.5, a: 'middle', fill: '#4c1d95', mono: 1 });
+
+  [[170, '/api/chat'], [720, '/api/agent'], [1330, '/api/auth'], [1710, '/api/billing']].forEach(([x, l]) => {
+    arrow(s, [[x, 370], [x, 438]], { c: 'gw' });
+    text(s, x + 8, 410, l, { fs: 11, fill: '#4c1d95', mono: 1 });
+  });
+
+  // gateway -> redis (session lookup) via left lane
+  arrow(s, [[40, 330], [20, 330], [20, 965], [1200, 965], [1200, 902]], { c: 'data', dash: 1 });
+  text(s, 610, 984, 'protect(): GET session-{sessionId}', { fs: 11, fill: '#92400e', a: 'middle' });
+
+  // services
+  box(s, { x: 40, y: 440, w: 260, h: 260, k: 'service', title: 'Chat Service', sub: 'Express · Mongoose', mono: 1, fs: 11, lh: 18,
+    lines: ['GET  /create-conversation', 'GET  /get-conversations', 'POST /update-conversation', 'POST /save-message', 'GET  /get-messages/:id', '', '!Models', 'Conversation {title, userId}', 'Message {role, content,', '  images[], artifacts[]}'] });
+
+  box(s, { x: 370, y: 440, w: 700, h: 260, k: 'service', title: 'Agent Service — LangGraph multi-agent orchestrator', sub: 'Express · multer · @langchain/langgraph · AWS SDK v3' });
+  [[390, 100, 'POST /chat'], [520, 215, 'multer → ./temp (PDF/img ≤20MB)'], [765, 125, 'agent.controller'], [920, 130, 'graph.invoke(state)']].forEach(([x, w, l]) => chip(s, x, 494, w, 30, l, 'service', 11));
+  [[490, 518], [735, 763], [890, 918]].forEach(([a, b]) => arrow(s, [[a, 509], [b, 509]], { c: 'svc', sw: 1.5 }));
+  text(s, 390, 547, 'StateGraph nodes (detail on page 2)', { fs: 11, w: 700, fill: '#064e3b' });
+  (function () {
+    const names = ['router', 'chat', 'search', 'coding', 'pdf', 'ppt', 'vision', 'pdfRag', 'imageAnalyzer'];
+    const widths = [64, 52, 62, 62, 46, 46, 62, 66, 104];
+    let x = 390;
+    names.forEach((n, i) => { chip(s, x, 556, widths[i], 28, n, i === 0 ? 'gateway' : 'service', 11); x += widths[i] + 12; });
+  })();
+  chipRow(s, 390, 598, 28, 660, ['agentLimit: Redis rate limit / min', 'memory: Redis, last 20 msgs', 'deductCredits → Auth Service'], 'service', 10.5);
+  chipRow(s, 390, 634, 28, 660, ['getModel(): Groq/OpenRouter/Gemini', 'uploadToS3 + presigned URL', 'pdfkit · pptxgenjs generators'], 'service', 10.5);
+
+  box(s, { x: 1140, y: 440, w: 380, h: 260, k: 'service', title: 'Auth Service', sub: 'Express · Mongoose · firebase-admin', mono: 1, fs: 10.5, lh: 17,
+    lines: ['POST /login', '  verify Firebase ID token → upsert User', '  session in Redis (7d) + httpOnly cookie', 'GET  /logout   delete session, clear cookie', 'POST /update-plan     (called by Billing)', 'POST /deduct-credits  (called by Agent)', '  chat 1 · search 5 · coding/pdf/ppt/vision 10', '', '!Model', 'User {firebaseUid, name, email, avatar,', '  plan, credits, totalCredits, planExpiresAt}'] });
+
+  box(s, { x: 1590, y: 440, w: 240, h: 260, k: 'service', title: 'Billing Service', sub: 'Express · Mongoose · Razorpay', mono: 1, fs: 10.5, lh: 17,
+    lines: ['POST /create', '  Razorpay order + Payment', 'POST /verify', '  HMAC-SHA256 signature', '  → Auth /update-plan', '', '!Plans (30-day validity)', 'free     ₹0    100 cr', 'starter  ₹199  500 cr', 'pro      ₹499  1000 cr', '!Model: Payment (created → paid)'] });
+
+  // service-to-service
+  arrow(s, [[370, 562], [302, 562]], { c: 'svc' });
+  text(s, 335, 554, 'save-message', { fs: 9.5, a: 'middle', fill: '#047857' });
+  arrow(s, [[370, 617], [302, 617]], { c: 'svc' });
+  text(s, 335, 609, 'get-messages', { fs: 9.5, a: 'middle', fill: '#047857' });
+  arrow(s, [[1070, 562], [1138, 562]], { c: 'svc' });
+  text(s, 1105, 554, 'deduct-credits', { fs: 9, a: 'middle', fill: '#047857' });
+  arrow(s, [[1590, 562], [1522, 562]], { c: 'svc' });
+  text(s, 1555, 554, 'update-plan', { fs: 9.5, a: 'middle', fill: '#047857' });
+
+  // data stores & externals
+  cyl(s, { x: 40, y: 780, w: 260, h: 120, k: 'data', title: 'MongoDB', lines: ['chat DB', 'conversations · messages'] });
+  arrow(s, [[170, 700], [170, 778]], { c: 'data', dash: 1 });
+
+  const ex = [
+    [370, 'cyl', 'data', 'Qdrant', ['Vector DB (RAG)', '1 collection / PDF', 'top-5 similarity']],
+    [513, 'cyl', 'data', 'AWS S3', ['PDF · PPTX · PNG', 'presigned GET URL']],
+    [656, 'box', 'ext', 'LLM Providers', ['Groq gpt-oss-120b', 'OpenRouter DeepSeek', 'Gemini 2.5 Flash', 'gemini-embedding-001']],
+    [799, 'box', 'ext', 'Tavily', ['Web search API', '5 results + images']],
+    [942, 'box', 'ext', 'Pollinations.ai', ['Text-to-image', 'generation']]
+  ];
+  ex.forEach(([x, shape, k, t, ls]) => {
+    if (shape === 'cyl') cyl(s, { x, y: 780, w: 128, h: 120, k, title: t, lines: ls });
+    else box(s, { x, y: 780, w: 128, h: 120, k, title: t, tfs: 13, lines: ls, center: 1, fs: 10.5, lh: 15, l0: 44 });
+    arrow(s, [[x + 64, 700], [x + 64, 778]], k === 'data' ? { c: 'data', dash: 1 } : { c: 'ext' });
+  });
+
+  cyl(s, { x: 1140, y: 780, w: 120, h: 120, k: 'data', title: 'Redis', fs: 10, lh: 14, mono: 0, lines: ['session-{id}', 'user-session-{uid}', 'messages-{conv}', 'rate:{uid}:{agent}'] });
+  arrow(s, [[1070, 680], [1100, 680], [1100, 745], [1170, 745], [1170, 778]], { c: 'data', dash: 1 });
+  text(s, 1104, 738, 'memory · rate limit', { fs: 9.5, fill: '#92400e' });
+  arrow(s, [[1230, 700], [1230, 778]], { c: 'data', dash: 1 });
+
+  cyl(s, { x: 1275, y: 780, w: 120, h: 120, k: 'data', title: 'MongoDB', lines: ['auth DB', 'users'] });
+  arrow(s, [[1335, 700], [1335, 778]], { c: 'data', dash: 1 });
+  box(s, { x: 1410, y: 780, w: 110, h: 120, k: 'ext', title: 'Firebase Admin', tfs: 12, lines: ['verifyIdToken', 'service account'], center: 1, fs: 10.5, lh: 15, l0: 44 });
+  arrow(s, [[1465, 700], [1465, 778]], { c: 'ext' });
+  cyl(s, { x: 1590, y: 780, w: 110, h: 120, k: 'data', title: 'MongoDB', lines: ['billing DB', 'payments'] });
+  arrow(s, [[1645, 700], [1645, 778]], { c: 'data', dash: 1 });
+  box(s, { x: 1715, y: 780, w: 115, h: 120, k: 'ext', title: 'Razorpay API', tfs: 12, lines: ['orders.create', '(INR)'], center: 1, fs: 10.5, lh: 15, l0: 44 });
+  arrow(s, [[1772, 700], [1772, 778]], { c: 'ext' });
+
+  // legend
+  let lx = 40;
+  [['client', 'Client'], ['gateway', 'Edge / Gateway'], ['service', 'Microservice'], ['data', 'Data store'], ['ext', 'External / 3rd-party']].forEach(([k, l]) => {
+    el(s, 'rect', { x: lx, y: 1012, width: 26, height: 16, rx: 4, fill: C[k].f, stroke: C[k].s, 'stroke-width': 2 });
+    text(s, lx + 34, 1025, l, { fs: 12 });
+    lx += 165;
+  });
+  lx = 900;
+  [['gw', 'Proxied HTTP request', 0], ['svc', 'Service-to-service HTTP', 0], ['data', 'Data access', 1], ['ext', 'External API / SDK call', 0]].forEach(([c, l, d]) => {
+    arrow(s, [[lx, 1020], [lx + 44, 1020]], { c, dash: d });
+    text(s, lx + 54, 1025, l, { fs: 12 });
+    lx += 235;
+  });
+})();
+
+/* ---------------- Page 2: LangGraph workflow ---------------- */
+(function () {
+  const s = svg('d-agent', 1600, 870);
+
+  circle(s, 70, 440, 26, 'START');
+  arrow(s, [[96, 440], [148, 440]], { c: 'gw' });
+  box(s, { x: 150, y: 300, w: 270, h: 280, k: 'gateway', title: 'router node', sub: 'graph/router.js', fs: 12, lh: 21,
+    lines: ['1. state.agent set and ≠ "auto"', '     → use it (user picked agent)', '2. file uploaded:', '     application/pdf → pdfRag', '     image/* → imageAnalyzer', '3. otherwise LLM classifier', '     (Groq gpt-oss-120b) returns', '     chat|search|coding|pdf|ppt|vision', '!unknown value → chat'] });
+
+  const Y0 = 60, H = 86;
+  const agents = [
+    ['search', 'searchAgent', ['Tavily web search (5 results + images)', 'Stores searchResults & images in state', 'Hands off to the chat node (no direct answer)']],
+    ['chat', 'chatAgent', ['Groq gpt-oss-120b · Redis memory (last 20) · search context', 'System prompt: "CortexAI", clean Markdown formatting', 'Output: aiResponse (Markdown)']],
+    ['coding', 'codingAgent', ['Intent classifier (Groq) → 7 intents', 'CODE_GENERATION: OpenRouter DeepSeek → JSON {files[]}', 'Output: Project artifact, or Markdown review/explanation']],
+    ['pdf', 'pdfAgent', ['Groq → JSON {title, subtitle, sections[]}', 'pdfkit render → upload to S3 → presigned URL', 'Output: Markdown download link']],
+    ['ppt', 'pptAgent', ['Groq → JSON {title, subtitle, slides[6]}', 'pptxgenjs render → S3 (.pptx) → presigned URL', 'Output: Markdown download link']],
+    ['vision', 'visionAgent', ['Groq rewrites the request as a detailed image prompt', 'Pollinations.ai generate → S3 PNG → presigned URL', 'Output: inline Markdown image + download link']],
+    ['pdfRag', 'pdfRag', ['pdf-parse → RecursiveCharacterTextSplitter (1000 / 200)', 'Gemini embeddings → Qdrant · similaritySearch k=5 → Groq', 'Output: grounded answer · temp upload deleted']],
+    ['imageAnalyzer', 'imageAnalyzer', ['Gemini 2.5 Flash multimodal (base64 data URL)', 'Describes image, extracts text, explains charts/tables', 'Output: Markdown analysis · temp upload deleted']]
+  ];
+  const routeLbl = ['search', 'chat/default', 'coding', 'pdf', 'ppt', 'vision', 'PDF upload', 'image upload'];
+  const cys = [];
+  let y = Y0;
+  agents.forEach(([key, fn, ls], i) => {
+    box(s, { x: 590, y, w: 420, h: H, k: 'service', title: `${key}`, fs: 11.5, lh: 17, l0: 42, lines: ls });
+    text(s, 996, y + 24, fn + '()', { fs: 10.5, a: 'end', fill: '#059669', mono: 1 });
+    cys.push(y + H / 2);
+    y += H + (i === 0 ? 30 : 10);
+  });
+
+  // router fan-out bus
+  line(s, [[420, 440], [500, 440]], 'gw');
+  line(s, [[500, cys[0]], [500, cys[cys.length - 1]]], 'gw');
+  cys.forEach((cy, i) => {
+    arrow(s, [[500, cy], [588, cy]], { c: 'gw' });
+    text(s, 506, cy - 6, routeLbl[i], { fs: 10, fill: '#4c1d95' });
+  });
+
+  // search -> chat
+  arrow(s, [[800, cys[0] + H / 2], [800, cys[1] - H / 2 - 2]], { c: 'svc' });
+  text(s, 810, cys[0] + H / 2 + 19, 'searchResults → chat', { fs: 10, fill: '#047857' });
+
+  // to END
+  circle(s, 1110, 450, 28, 'END');
+  cys.slice(1).forEach(cy => line(s, [[1010, cy], [1050, cy]], 'svc'));
+  line(s, [[1050, cys[1]], [1050, cys[cys.length - 1]]], 'svc');
+  arrow(s, [[1050, 450], [1080, 450]], { c: 'svc' });
+
+  // state panel
+  box(s, { x: 40, y: 620, w: 420, h: 200, k: 'data', title: 'AgentState (LangGraph Annotation)', sub: 'graph/state.js', mono: 1, fs: 11, lh: 19,
+    lines: ['prompt          user text', 'agent           "auto" | explicit | routed', 'conversationId  · userId (x-user-id)', 'file            multer upload (PDF / image)', 'searchResults   · images (search agent)', 'aiResponse      final Markdown answer', 'artifacts       generated code projects'] });
+
+  // right panels
+  box(s, { x: 1180, y: 60, w: 390, h: 260, k: 'ext', title: 'Per-agent execution pattern', fs: 11.5, lh: 20,
+    lines: ['1. checkAgentLimit(userId, agent)', '     Redis INCR rate:{uid}:{agent}, 60 s window', '     chat 20/min · others 5/min → HTTP 429', '2. getModel(agent) → LLM client', '3. invoke LLM / tools / storage', '4. deductCredits → Auth POST /deduct-credits', '     chat 1 · search 5 · coding/pdf/ppt/vision 10', '5. return partial state; errors → friendly', '     message in aiResponse (graph never throws)'] });
+  box(s, { x: 1180, y: 340, w: 390, h: 250, k: 'ext', title: 'agent.controller — request lifecycle', fs: 11.5, lh: 20,
+    lines: ['1. Read prompt, conversationId, agent, file', '     + x-user-id header set by the gateway', '2. Chat Service POST /save-message (user)', '3. graph.invoke(state)', '4. Redis memory: addMessage(user, assistant)', '5. Chat Service POST /save-message', '     (assistant, images, artifacts)', '6. Respond {answer, images, artifacts}'] });
+  box(s, { x: 1180, y: 610, w: 390, h: 130, k: 'ext', title: 'getModel() — LLM routing', fs: 11, lh: 20,
+    lines: ['Groq gpt-oss-120b: router, chat, search, pdf, ppt, vision', 'OpenRouter deepseek-chat: coding (temp 0, 2.5k tok)', 'Gemini 2.5 Flash: imageAnalyzer · gemini-embedding-001'] });
+})();
+
+/* ---------------- Sequence diagram helper ---------------- */
+function seq(id, parts, msgs, o = {}) {
+  const W = o.W || 1600, row = o.row || 28, top = 6, hh = 40, m = 95;
+  const H = top + hh + row + msgs.length * row + 6;
+  const s = svg(id, W, H);
+  const step = (W - 2 * m) / (parts.length - 1);
+  const X = {};
+  parts.forEach((p, i) => { X[p[0]] = m + i * step; });
+  parts.forEach(p => {
+    const x = X[p[0]], c = C[p[2]];
+    el(s, 'line', { x1: x, y1: top + hh, x2: x, y2: H - 2, stroke: '#94a3b8', 'stroke-dasharray': '4 4' });
+    el(s, 'rect', { x: x - 78, y: top, width: 156, height: hh, rx: 8, fill: c.f, stroke: c.s, 'stroke-width': 2 });
+    text(s, x, top + hh / 2 + 5, p[1], { fs: 13, w: 700, fill: c.t, a: 'middle' });
+  });
+  let y = top + hh + row, n = 0;
+  msgs.forEach(([f, t, label, kind]) => {
+    if (kind === 'note') {
+      const x1 = Math.min(X[f], X[t]) - 70, x2 = Math.max(X[f], X[t]) + 70;
+      el(s, 'rect', { x: x1, y: y - 17, width: x2 - x1, height: 22, rx: 5, fill: C.note.f, stroke: C.note.s });
+      text(s, (x1 + x2) / 2, y - 2, label, { fs: 11.5, fill: C.note.t, a: 'middle', it: 1 });
+    } else if (f === t) {
+      n++;
+      const x = X[f], left = x > W * 0.75, d = left ? -34 : 34;
+      arrow(s, [[x, y - 14], [x + d, y - 14], [x + d, y + 2], [x + (left ? -3 : 3), y + 2]], { c: 'req', sw: 1.6 });
+      text(s, x + (left ? -42 : 42), y - 2, `${n}. ${label}`, { fs: 12, a: left ? 'end' : 'start', halo: 1 });
+    } else {
+      n++;
+      const ret = kind === 'ret', c = ret ? 'ret' : (kind || 'req');
+      const dir = X[t] > X[f] ? 1 : -1;
+      arrow(s, [[X[f], y], [X[t] - dir * 2, y]], { c, dash: ret, sw: 1.6 });
+      text(s, (X[f] + X[t]) / 2, y - 6, `${n}. ${label}`, { fs: 12, a: 'middle', halo: 1, fill: ret ? '#475569' : '#0f172a' });
+    }
+    y += row;
+  });
+}
+
+/* ---------------- Page 3: chat sequence ---------------- */
+seq('d-seq-chat', [
+  ['spa', 'React SPA', 'client'], ['gw', 'API Gateway', 'gateway'], ['redis', 'Redis', 'data'], ['agent', 'Agent Service', 'service'],
+  ['chat', 'Chat Service', 'service'], ['ext', 'LLMs / Tools / S3', 'ext'], ['auth', 'Auth Service', 'service']
+], [
+  ['spa', 'gw', 'POST /api/agent/chat  (multipart: prompt, conversationId, agent, file?)'],
+  ['gw', 'redis', 'GET session-{cookie.session}', 'data'],
+  ['redis', 'gw', 'session JSON {userId, plan, credits…}', 'ret'],
+  ['gw', 'agent', 'proxy request + header x-user-id', 'gw'],
+  ['agent', 'chat', 'POST /save-message  {role: user}', 'svc'],
+  ['agent', 'agent', 'graph.invoke() → router picks agent (explicit · file type · LLM)'],
+  ['agent', 'redis', 'INCR rate:{uid}:{agent}  (over limit → 429)', 'data'],
+  ['agent', 'redis', 'GET messages-{conv}  (miss → Chat /get-messages, cache 24 h)', 'data'],
+  ['agent', 'ext', 'LLM invoke · Tavily · Qdrant · Pollinations · S3 upload', 'ext'],
+  ['ext', 'agent', 'completion / results / presigned URL', 'ret'],
+  ['agent', 'auth', 'POST /deduct-credits {userId, agent}', 'svc'],
+  ['auth', 'auth', 'User.credits −= cost; refresh Redis session'],
+  ['agent', 'redis', 'SET messages-{conv}  (append user + assistant, keep last 20)', 'data'],
+  ['agent', 'chat', 'POST /save-message  {role: assistant, images, artifacts}', 'svc'],
+  ['agent', 'gw', '200 {answer, images, artifacts}', 'ret'],
+  ['gw', 'spa', '200 → Redux messageSlice → MessageBubble / Artifact panel', 'ret']
+], { row: 30 });
+
+/* ---------------- Page 4: login + billing sequences ---------------- */
+seq('d-seq-login', [
+  ['user', 'User', 'actor'], ['spa', 'React SPA', 'client'], ['fb', 'Firebase Auth', 'ext'], ['gw', 'API Gateway', 'gateway'],
+  ['auth', 'Auth Service', 'service'], ['mongo', 'MongoDB (users)', 'data'], ['redis', 'Redis', 'data']
+], [
+  ['user', 'spa', 'Click "Continue with Google"'],
+  ['spa', 'fb', 'signInWithPopup(GoogleAuthProvider)', 'ext'],
+  ['fb', 'spa', 'Firebase user → getIdToken()', 'ret'],
+  ['spa', 'gw', 'POST /api/auth/login {token}'],
+  ['gw', 'auth', 'proxy (public route, no protect)', 'gw'],
+  ['auth', 'fb', 'firebase-admin verifyIdToken(token)', 'ext'],
+  ['fb', 'auth', 'decoded {uid, name, email, picture}', 'ret'],
+  ['auth', 'mongo', 'User.findOne({firebaseUid}) or create (100 free credits)', 'data'],
+  ['auth', 'redis', 'SET user-session-{userId} = sessionId  EX 7d', 'data'],
+  ['auth', 'redis', 'SET session-{sessionId} = profile JSON  EX 7d', 'data'],
+  ['auth', 'gw', '200 user + Set-Cookie session (httpOnly, SameSite=strict)', 'ret'],
+  ['gw', 'spa', '200 user → Redux userSlice', 'ret'],
+  ['spa', 'redis', 'On reload: GET /api/me → protect() reads session-{id} from Redis → cached profile (no DB call)', 'note']
+], { W: 1700, row: 26 });
+
+seq('d-seq-billing', [
+  ['user', 'User', 'actor'], ['spa', 'React SPA', 'client'], ['gw', 'API Gateway', 'gateway'], ['billing', 'Billing Service', 'service'],
+  ['rzp', 'Razorpay', 'ext'], ['mongo', 'MongoDB', 'data'], ['auth', 'Auth Service', 'service'], ['redis', 'Redis', 'data']
+], [
+  ['user', 'spa', 'Choose plan in BillingDrawer (starter / pro)'],
+  ['spa', 'gw', 'POST /api/billing/create {plan}'],
+  ['gw', 'billing', 'protect() ✓ → proxy + x-user-id', 'gw'],
+  ['billing', 'rzp', 'orders.create({amount × 100, INR, receipt})', 'ext'],
+  ['rzp', 'billing', 'order {id, amount, currency}', 'ret'],
+  ['billing', 'mongo', 'Payment.create({status: created})', 'data'],
+  ['billing', 'spa', '{order, plan}  (via gateway)', 'ret'],
+  ['spa', 'rzp', 'Razorpay Checkout modal → user pays', 'ext'],
+  ['rzp', 'spa', '{razorpay_order_id, razorpay_payment_id, razorpay_signature}', 'ret'],
+  ['spa', 'billing', 'POST /api/billing/verify  (via gateway)'],
+  ['billing', 'billing', 'HMAC-SHA256(order_id|payment_id, KEY_SECRET) === signature'],
+  ['billing', 'mongo', 'Payment → status: paid, paymentId', 'data'],
+  ['billing', 'auth', 'POST /update-plan {userId, plan, credits}', 'svc'],
+  ['auth', 'mongo', 'User: plan, credits += N, planExpiresAt = now + 30 d', 'data'],
+  ['auth', 'redis', 'SET session-{sid} (refreshed profile)', 'data'],
+  ['billing', 'spa', '200 "Payment Verified"', 'ret']
+], { W: 1700, row: 26 });
+
+/* ---------------- Page 5: ER diagram ---------------- */
+(function () {
+  const s = svg('d-er', 1600, 540);
+  function entity(x, y, w, title, owner, fields, k = 'data') {
+    const c = C[k], h = 40 + fields.length * 19 + 12;
+    el(s, 'rect', { x, y, width: w, height: h, rx: 8, fill: '#ffffff', stroke: c.s, 'stroke-width': 2 });
+    el(s, 'rect', { x, y, width: w, height: 32, rx: 8, fill: c.s });
+    el(s, 'rect', { x, y: y + 20, width: w, height: 12, fill: c.s });
+    text(s, x + 12, y + 21, title, { fs: 14, w: 700, fill: '#ffffff' });
+    text(s, x + w - 12, y + 21, owner, { fs: 10.5, fill: '#ffffff', a: 'end', it: 1 });
+    fields.forEach((f, i) => text(s, x + 12, y + 54 + i * 19, f, { fs: 11.5, mono: 1, fill: '#1e293b' }));
+    return h;
+  }
+  entity(40, 40, 340, 'User', 'auth service', ['_id: ObjectId  PK', 'firebaseUid: String  unique', 'name · email · avatar: String', 'plan: String = "free"', 'credits: Number = 100', 'totalCredits: Number = 100', 'planExpiresAt: Date', 'createdAt · updatedAt']);
+  entity(540, 40, 320, 'Conversation', 'chat service', ['_id: ObjectId  PK', 'title: String = "New Chat"', 'userId: String → User._id', 'createdAt · updatedAt'], 'service');
+  entity(1000, 40, 340, 'Message', 'chat service', ['_id: ObjectId  PK', 'conversationId: ObjectId → Conversation', 'role: "user" | "assistant"', 'content: String (Markdown)', 'images: [String]', 'artifacts: [Artifact]', 'createdAt · updatedAt'], 'service');
+  entity(1390, 40, 190, 'Artifact', 'embedded', ['id: Number', 'type: "Project"', 'title: String', 'files: [{name, content}]'], 'ext');
+  entity(540, 300, 320, 'Payment', 'billing service', ['_id: ObjectId  PK', 'userId: String → User._id', 'orderId: String (Razorpay)', 'paymentId: String', 'amount: Number', 'currency: String = "INR"', 'credits: Number', 'plan: String', 'status: created | paid | failed'], 'gateway');
+
+  arrow(s, [[380, 100], [538, 100]], { c: 'req' });
+  text(s, 459, 92, '1 ─ *  (userId)', { fs: 11, a: 'middle' });
+  arrow(s, [[860, 100], [998, 100]], { c: 'req' });
+  text(s, 929, 92, '1 ─ *  (conversationId)', { fs: 11, a: 'middle' });
+  arrow(s, [[1340, 100], [1388, 100]], { c: 'req' });
+  text(s, 1364, 92, 'embeds', { fs: 10, a: 'middle' });
+  arrow(s, [[210, 244], [210, 380], [538, 380]], { c: 'req' });
+  text(s, 374, 372, '1 ─ *  (userId)', { fs: 11, a: 'middle' });
+
+  box(s, { x: 1000, y: 300, w: 580, h: 150, k: 'note', title: 'Data ownership', fs: 12, lh: 20,
+    lines: ['• Auth owns users · Chat owns conversations & messages · Billing owns payments', '• References across services are plain string IDs (no joins / FK constraints)', '• Generated files live in S3; PDF chunks live in Qdrant (1 collection per upload)', '• Hot data (sessions, chat memory, rate counters) is cached in Redis'] });
+})();
+</script>
+</body>
+</html>
