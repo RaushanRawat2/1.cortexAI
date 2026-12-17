@@ -14,7 +14,7 @@ const defineEditorTheme = (monaco) => {
       "editor.background": "#0b0d13",
       "editorGutter.background": "#0b0d13",
       "editorLineNumber.foreground": "#3b4252",
-      "editorLineNumber.activeForeground": "#a78bfa",
+      "editorLineNumber.activeForeground": "#5eead4",
       "scrollbarSlider.background": "#ffffff14",
       "scrollbarSlider.hoverBackground": "#ffffff22"
     }
@@ -116,8 +116,8 @@ function Artifact() {
               {onClose?<X size={16}/>:<PanelRightClose size={17} />}
             </button>
             <div className='flex items-center gap-2.5 flex-1 min-w-0'>
-              <div className='flex items-center justify-center w-8 h-8 rounded-xl bg-violet-500/10 ring-1 ring-inset ring-violet-400/20 shrink-0'>
-                <Code2 className="text-violet-300" size={14} />
+              <div className='flex items-center justify-center w-8 h-8 rounded-xl bg-accent-500/10 ring-1 ring-inset ring-accent-400/20 shrink-0'>
+                <Code2 className="text-accent-300" size={14} />
               </div>
               <div className='min-w-0'>
                 <div className='text-[13px] font-semibold text-slate-100 truncate'>{artifacts[0]?.title}</div>
@@ -137,14 +137,14 @@ function Artifact() {
                 <button
                   onClick={() => setTab("code")}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11.5px] font-medium rounded-[10px] transition-all duration-150 cursor-pointer
-                  ${tab === "code" ? "bg-brand text-white shadow-[0_4px_12px_-4px_rgba(139,92,246,0.8)]" : "text-slate-400 hover:text-slate-200"}`}
+                  ${tab === "code" ? "bg-brand text-white shadow-[0_4px_12px_-4px_rgba(13,148,136,0.8)]" : "text-slate-400 hover:text-slate-200"}`}
                 >
                   <Code2 size={12} /> Code
                 </button>
                 <button
                   onClick={() => setTab("preview")}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11.5px] font-medium rounded-[10px] transition-all duration-150 cursor-pointer
-                  ${tab === "preview" ? "bg-brand text-white shadow-[0_4px_12px_-4px_rgba(139,92,246,0.8)]" : "text-slate-400 hover:text-slate-200"}`}
+                  ${tab === "preview" ? "bg-brand text-white shadow-[0_4px_12px_-4px_rgba(13,148,136,0.8)]" : "text-slate-400 hover:text-slate-200"}`}
                 >
                   <Eye size={12} /> Preview
                 </button>
@@ -157,7 +157,7 @@ function Artifact() {
                 <button
                   key={f?.name || index}
                   onClick={() => setActiveFile(index)}
-                  className={`px-3 py-1.5 rounded-lg font-mono text-[11.5px] whitespace-nowrap transition-all duration-150 cursor-pointer ${activeFile === index ? "bg-violet-500/15 text-violet-200 ring-1 ring-inset ring-violet-400/25" : "text-slate-500 hover:text-slate-200 hover:bg-white/[0.04]"}`}
+                  className={`px-3 py-1.5 rounded-lg font-mono text-[11.5px] whitespace-nowrap transition-all duration-150 cursor-pointer ${activeFile === index ? "bg-accent-500/15 text-accent-200 ring-1 ring-inset ring-accent-400/25" : "text-slate-500 hover:text-slate-200 hover:bg-white/[0.04]"}`}
                 >
                   {f?.name}
 
@@ -203,8 +203,8 @@ function Artifact() {
             <button className='icon-btn' title='Open panel' onClick={() => setCollapsed(false)}>
               <PanelRightOpen size={17} />
             </button>
-            <div className='flex items-center justify-center w-8 h-8 rounded-xl bg-violet-500/10 ring-1 ring-inset ring-violet-400/20'>
-              <Code2 className="text-violet-300" size={14} />
+            <div className='flex items-center justify-center w-8 h-8 rounded-xl bg-accent-500/10 ring-1 ring-inset ring-accent-400/20'>
+              <Code2 className="text-accent-300" size={14} />
             </div>
             <div className='flex items-center gap-2 flex-1 min-w-0'>
               <div
@@ -229,7 +229,7 @@ function Artifact() {
 
       <button
         onClick={() => setMobileOpen(true)}
-        className="lg:hidden fixed bottom-36 right-4 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-brand text-white text-[12.5px] font-semibold shadow-[0_10px_30px_-8px_rgba(139,92,246,0.9)] hover:brightness-110 border-none cursor-pointer transition-all duration-150"
+        className="lg:hidden fixed bottom-36 right-4 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-brand text-white text-[12.5px] font-semibold shadow-[0_10px_30px_-8px_rgba(13,148,136,0.9)] hover:brightness-110 border-none cursor-pointer transition-all duration-150"
 
       >
         <Code2 size={14} />

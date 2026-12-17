@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CortexAI — System Architecture</title>
+<title>Omnexa.ai — System Architecture</title>
 <style>
   @page { size: A3 landscape; margin: 10mm; }
   * { box-sizing: border-box; }
@@ -38,7 +38,7 @@
 <section class="page">
   <header class="ph">
     <div>
-      <h1>CortexAI — System Architecture Overview</h1>
+      <h1>Omnexa.ai — System Architecture Overview</h1>
       <p class="lead" style="margin:4px 0 0">Microservice AI assistant: React SPA → API Gateway → Auth / Chat / Agent / Billing services, backed by MongoDB, Redis, Qdrant, S3 and third-party AI providers.</p>
     </div>
     <div class="meta">Page 1 / 6 · Container view<br>Generated 2026-10-24</div>
@@ -420,7 +420,7 @@ function circle(s, cx, cy, r, label) {
   const Y0 = 60, H = 86;
   const agents = [
     ['search', 'searchAgent', ['Tavily web search (5 results + images)', 'Stores searchResults & images in state', 'Hands off to the chat node (no direct answer)']],
-    ['chat', 'chatAgent', ['Groq gpt-oss-120b · Redis memory (last 20) · search context', 'System prompt: "CortexAI", clean Markdown formatting', 'Output: aiResponse (Markdown)']],
+    ['chat', 'chatAgent', ['Groq gpt-oss-120b · Redis memory (last 20) · search context', 'System prompt: "Omnexa.ai", clean Markdown formatting', 'Output: aiResponse (Markdown)']],
     ['coding', 'codingAgent', ['Intent classifier (Groq) → 7 intents', 'CODE_GENERATION: OpenRouter DeepSeek → JSON {files[]}', 'Output: Project artifact, or Markdown review/explanation']],
     ['pdf', 'pdfAgent', ['Groq → JSON {title, subtitle, sections[]}', 'pdfkit render → upload to S3 → presigned URL', 'Output: Markdown download link']],
     ['ppt', 'pptAgent', ['Groq → JSON {title, subtitle, slides[6]}', 'pptxgenjs render → S3 (.pptx) → presigned URL', 'Output: Markdown download link']],

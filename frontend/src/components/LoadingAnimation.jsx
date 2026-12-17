@@ -22,7 +22,7 @@ function LoadingAnimation() {
                     [0, 0.45, 0.9].map((delay, i) => (
                         <motion.div
                             key={i}
-                            className="absolute inset-0 rounded-[30%] border border-violet-400/40"
+                            className="absolute inset-0 rounded-[30%] border border-accent-400/40"
                             initial={{ scale: 0.6, opacity: 0.6 }}
                             animate={{ scale: 1.8, opacity: 0 }}
                             transition={{
@@ -38,7 +38,7 @@ function LoadingAnimation() {
 
                 <motion.div
                     className="relative w-7 h-7 rounded-[30%] bg-brand flex items-center justify-center"
-                    style={{ boxShadow: "0 0 18px rgba(139,92,246,0.6)" }}
+                    style={{ boxShadow: "0 0 18px rgba(13,148,136,0.6)" }}
                     animate={{ scale: [1, 1.08, 1] }}
                     transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
                 >
@@ -59,7 +59,7 @@ function LoadingAnimation() {
                             label.split("").map((ch, i) => (
                                 <motion.div
                                     key={i}
-                                    className="text-[13.5px] font-medium tracking-wide text-violet-200"
+                                    className="text-[13.5px] font-medium tracking-wide text-accent-200"
                                     animate={{ opacity: [0.3, 1, 0.3] }}
                                     transition={{
                                         duration: 1.4,

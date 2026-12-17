@@ -157,7 +157,7 @@ function ChatInput() {
       <div className='max-w-3xl mx-auto'>
 
         {/* gradient border lights up while typing */}
-        <div className='rounded-[22px] p-px bg-linear-to-b from-white/[0.12] to-white/[0.03] focus-within:from-violet-500/60 focus-within:to-indigo-500/20 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] transition-colors duration-300'>
+        <div className='rounded-[22px] p-px bg-linear-to-b from-white/[0.12] to-white/[0.03] focus-within:from-accent-500/60 focus-within:to-cyan-500/20 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] transition-colors duration-300'>
           <div className='flex flex-col gap-2 rounded-[21px] bg-ink-900/90 backdrop-blur-xl px-3.5 pt-3 pb-2.5'>
 
             <div className='flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
@@ -185,7 +185,7 @@ function ChatInput() {
                 duration-200
 
                 ${isActive
-                        ? "bg-brand text-white border-transparent shadow-[0_4px_14px_-4px_rgba(139,92,246,0.8)]"
+                        ? "bg-brand text-white border-transparent shadow-[0_4px_14px_-4px_rgba(13,148,136,0.8)]"
                         : "bg-white/[0.03] text-slate-400 border-white/[0.07] hover:bg-white/[0.07] hover:text-slate-200"
                       }
               `}>
@@ -266,7 +266,7 @@ function ChatInput() {
               <button
                 disabled={!value && isLoading}
                 onClick={handleSendMessage}
-                className={`flex items-center justify-center w-9 h-9 rounded-xl border-none cursor-pointer transition-all duration-200 ${value.trim() ? "bg-brand text-white shadow-[0_6px_18px_-6px_rgba(139,92,246,0.9)] hover:brightness-110 active:scale-95" : "bg-white/[0.05] text-slate-600 cursor-not-allowed"}`}>
+                className={`flex items-center justify-center w-9 h-9 rounded-xl border-none cursor-pointer transition-all duration-200 ${value.trim() ? "bg-brand text-white shadow-[0_6px_18px_-6px_rgba(13,148,136,0.9)] hover:brightness-110 active:scale-95" : "bg-white/[0.05] text-slate-600 cursor-not-allowed"}`}>
                 {isLoading ? <Loader2 size={16} className='animate-spin' /> : <ArrowUp size={17} strokeWidth={2.4} />}
               </button>
             </div>
@@ -274,7 +274,7 @@ function ChatInput() {
         </div>
 
         <p className='mt-2.5 text-center text-[11px] text-slate-600'>
-          CortexAI can make mistakes. Check important information.
+          Omnexa.ai can make mistakes. Check important information.
         </p>
       </div>
     </div >

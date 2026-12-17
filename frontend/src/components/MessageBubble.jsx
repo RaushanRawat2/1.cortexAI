@@ -25,7 +25,7 @@ function MessageBubble({ role, content, images }) {
       {!isUser && <Logo size={28} className='mt-0.5' />}
       <div className={`min-w-0 break-words overflow-hidden leading-relaxed text-[14.5px] [&>*:last-child]:mb-0
         ${isUser
-          ? "w-fit max-w-[85%] md:max-w-[75%] px-4 py-2.5 rounded-2xl rounded-tr-md bg-brand text-white shadow-[0_10px_30px_-14px_rgba(139,92,246,0.9)]"
+          ? "w-fit max-w-[85%] md:max-w-[75%] px-4 py-2.5 rounded-2xl rounded-tr-md bg-brand text-white shadow-[0_10px_30px_-14px_rgba(13,148,136,0.9)]"
           : "flex-1 text-slate-300 pt-0.5"
         }`}>
 
@@ -39,7 +39,7 @@ function MessageBubble({ role, content, images }) {
                 onClick={() => setLightBox(img)}
                 loading="lazy"
                 onError={(e) => e.currentTarget.remove()}
-                className="w-40 h-28 rounded-xl object-cover ring-1 ring-white/10 cursor-zoom-in hover:ring-violet-400/40 hover:brightness-110 transition"
+                className="w-40 h-28 rounded-xl object-cover ring-1 ring-white/10 cursor-zoom-in hover:ring-accent-400/40 hover:brightness-110 transition"
 
               />
             ))}
@@ -66,13 +66,13 @@ function MessageBubble({ role, content, images }) {
               <strong className={`font-semibold ${isUser ? "" : "text-slate-100"}`}>{children}</strong>
             ),
             ul: ({ children }) => (
-              <ul className='list-disc pl-5 space-y-1.5 my-3 marker:text-violet-400'>{children}</ul>
+              <ul className='list-disc pl-5 space-y-1.5 my-3 marker:text-accent-400'>{children}</ul>
             ),
             ol: ({ children }) => (
-              <ol className='list-decimal pl-5 space-y-1.5 my-3 marker:text-violet-400 marker:font-medium'>{children}</ol>
+              <ol className='list-decimal pl-5 space-y-1.5 my-3 marker:text-accent-400 marker:font-medium'>{children}</ol>
             ),
             blockquote: ({ children }) => (
-              <blockquote className='my-4 border-l-2 border-violet-400/60 bg-violet-500/[0.05] rounded-r-lg pl-4 pr-3 py-2 text-slate-400'>{children}</blockquote>
+              <blockquote className='my-4 border-l-2 border-accent-400/60 bg-accent-500/[0.05] rounded-r-lg pl-4 pr-3 py-2 text-slate-400'>{children}</blockquote>
             ),
             hr: () => (
               <hr className='my-6 border-white/[0.08]' />
@@ -104,7 +104,7 @@ function MessageBubble({ role, content, images }) {
               <a href={href}
                 target="_blank"
                 rel="noreferrer"
-                className={`inline-flex items-center gap-1 font-medium underline underline-offset-2 transition-colors ${isUser ? "text-white decoration-white/50" : "text-violet-300 decoration-violet-400/40 hover:text-violet-200 hover:decoration-violet-300"}`}
+                className={`inline-flex items-center gap-1 font-medium underline underline-offset-2 transition-colors ${isUser ? "text-white decoration-white/50" : "text-accent-300 decoration-accent-400/40 hover:text-accent-200 hover:decoration-accent-300"}`}
               >
                 {children}
                 <ExternalLink size={13} />
@@ -117,7 +117,7 @@ function MessageBubble({ role, content, images }) {
 
               if (!className) {
                 return (
-                  <code className={`px-1.5 py-0.5 rounded-md font-mono text-[0.86em] ${isUser ? "bg-white/20 text-white" : "bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-400/15"}`}>
+                  <code className={`px-1.5 py-0.5 rounded-md font-mono text-[0.86em] ${isUser ? "bg-white/20 text-white" : "bg-accent-500/10 text-accent-200 ring-1 ring-inset ring-accent-400/15"}`}>
                     {value}
                   </code>
                 )
@@ -183,7 +183,7 @@ function MessageBubble({ role, content, images }) {
                 onClick={() => setLightBox(src)}
                 loading="lazy"
                 onError={(e) => e.currentTarget.remove()}
-                className="max-w-full sm:max-w-md rounded-2xl ring-1 ring-white/10 cursor-zoom-in hover:ring-violet-400/40 hover:brightness-110 transition my-2"
+                className="max-w-full sm:max-w-md rounded-2xl ring-1 ring-white/10 cursor-zoom-in hover:ring-accent-400/40 hover:brightness-110 transition my-2"
               />
             )
           }

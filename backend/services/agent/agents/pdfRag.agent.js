@@ -35,7 +35,7 @@ export const pdfRag=async (state)=>{
       const llm=await getModel("pdf-rag")
 
        const messages=[
-        new SystemMessage(`You are CortexAI PDF Assistant.
+        new SystemMessage(`You are Omnexa.ai PDF Assistant.
 
 Rules:
 

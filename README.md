@@ -1,6 +1,6 @@
-# CortexAI — Multi-Agent AI Assistant Platform
+# Omnexa.ai — Multi-Agent AI Assistant Platform
 
-CortexAI is a full-stack AI assistant, similar to ChatGPT, that can do much more than chat. It **picks the right AI agent for each request** automatically. It can answer questions, search the web, write complete websites, create PDFs and PowerPoint decks, generate images, and answer questions about PDFs or images you upload.
+Omnexa.ai is a full-stack AI assistant, similar to ChatGPT, that can do much more than chat. It **picks the right AI agent for each request** automatically. It can answer questions, search the web, write complete websites, create PDFs and PowerPoint decks, generate images, and answer questions about PDFs or images you upload.
 
 The project has a **React** frontend and a **Node.js microservice backend**. The backend uses **LangGraph** for multi-agent orchestration, **MongoDB**, **Redis**, the **Qdrant** vector database and **AWS S3**, with **Google sign-in** and **Razorpay** payments.
 
@@ -129,7 +129,7 @@ The project has a **React** frontend and a **Node.js microservice backend**. The
 ### 1. Clone and install
 
 ```bash
-git clone <your-repo-url> cortexai && cd cortexai
+git clone <your-repo-url> omnexa-ai && cd omnexa-ai
 
 # backend (the shared Redis client lives in backend/)
 cd backend && npm install

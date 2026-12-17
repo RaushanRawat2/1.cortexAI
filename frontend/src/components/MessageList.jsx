@@ -32,7 +32,7 @@ function MessageList() {
       {messages.length==0 || !selectedConversation ?(
         <div className="min-h-full flex flex-col items-center justify-center text-center py-10 animate-fade-up">
            <div className='relative'>
-               <div className='absolute -inset-6 rounded-full bg-violet-600/30 blur-2xl' />
+               <div className='absolute -inset-6 rounded-full bg-accent-600/30 blur-2xl' />
                <Logo size={64} className='relative' />
            </div>
            <h1 className='mt-8 text-[30px] md:text-[40px] font-semibold tracking-tight text-white leading-tight'>
@@ -43,8 +43,8 @@ function MessageList() {
            </p>
            <div className='mt-10 grid w-full max-w-2xl grid-cols-1 sm:grid-cols-3 gap-3'>
             {suggestions.map(({ text, desc, icon: Icon })=>(
-              <button key={text} className='group glass text-left rounded-2xl p-4 hover:bg-white/[0.06] hover:border-violet-400/25 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer'>
-                <div className='flex items-center justify-center w-8 h-8 rounded-lg bg-violet-500/10 text-violet-300 ring-1 ring-inset ring-violet-400/20 group-hover:bg-violet-500/20 transition-colors'>
+              <button key={text} className='group glass text-left rounded-2xl p-4 hover:bg-white/[0.06] hover:border-accent-400/25 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer'>
+                <div className='flex items-center justify-center w-8 h-8 rounded-lg bg-accent-500/10 text-accent-300 ring-1 ring-inset ring-accent-400/20 group-hover:bg-accent-500/20 transition-colors'>
                   <Icon size={15} />
                 </div>
                 <div className='mt-3 text-[13px] font-medium text-slate-200'>{text}</div>
